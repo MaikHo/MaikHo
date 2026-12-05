@@ -1,5 +1,7 @@
 # Hi, ich bin Maik 👋
 
+![1994 in QBasic: PRINT „Hallo, Welt!“ · Heute in C#: Console.WriteLine „Immer noch neugierig.“](assets/qbasic-zu-csharp.svg)
+
 ![C# / .NET](assets/technik-dotnet.svg)
 ![Avalonia](assets/technik-avalonia.svg)
 ![Blazor](assets/technik-blazor.svg)
@@ -28,6 +30,12 @@ Buch auf Deutsch und Englisch samt Workflow-Template für lokale und Cloud-Model
 Mich interessiert gerade besonders, wie weit kleine lokale Modelle mit klaren Werkzeugverträgen kommen. Und bei Machine Learning mit C# will ich wissen, wann ein trainiertes Modell wirklich mehr bringt als eine gute Fachregel.
 
 Wenn du etwas nachbaust und es bei dir anders läuft, schreib gern ein Issue im passenden Repo. Ein kleines Beispiel mit der verwendeten Version hilft mir mehr als ein perfekt formulierter Bugreport.
+
+## Von der Werkbank
+
+**81,8 % Accuracy. Trotzdem alle 73 Störfälle übersehen.** So schneidet die Baseline ab, die nie warnt. Das war ein Versuch mit synthetischen Testjobs. Für mich ist die bessere Frage: Wie viele Fälle finde ich wirklich, und wie viele Fehlalarme kostet mich das?
+
+[Den C#-Versuch mit ML.NET nachbauen](https://github.com/MaikHo/AI-KnowledgeBase/blob/main/wissen/dotnet/mlnet-klassifikation.md#ausgeführtes-labor)
 
 ## GitHub in Zahlen
 
