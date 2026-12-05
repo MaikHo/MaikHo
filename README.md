@@ -1,5 +1,10 @@
 # Hi, ich bin Maik 👋
 
+![C# / .NET](assets/technik-dotnet.svg)
+![Avalonia](assets/technik-avalonia.svg)
+![Blazor](assets/technik-blazor.svg)
+![PostgreSQL](assets/technik-postgresql.svg)
+
 Mit QBasic und C hat es 1994 als Hobby angefangen. Seit 2015 entwickle ich beruflich Software. Dabei habe ich mit PHP, Java, Kotlin und C++ gearbeitet. Heute lande ich meistens bei **C# und .NET**.
 
 Für Desktop-Anwendungen mag ich **Avalonia**, fürs Web **Blazor** und für Daten **PostgreSQL**. Am liebsten entwickle ich unter Linux oder macOS. Ich arbeite gern modular: Eine Änderung sollte sich verstehen, eingrenzen und testen lassen. Das ist mir wichtiger als die Zahl der Schichten.
@@ -23,3 +28,9 @@ Buch auf Deutsch und Englisch samt Workflow-Template für lokale und Cloud-Model
 Mich interessiert gerade besonders, wie weit kleine lokale Modelle mit klaren Werkzeugverträgen kommen. Und bei Machine Learning mit C# will ich wissen, wann ein trainiertes Modell wirklich mehr bringt als eine gute Fachregel.
 
 Wenn du etwas nachbaust und es bei dir anders läuft, schreib gern ein Issue im passenden Repo. Ein kleines Beispiel mit der verwendeten Version hilft mir mehr als ein perfekt formulierter Bugreport.
+
+## GitHub in Zahlen
+
+[![Öffentliche GitHub-Zahlen: 171 Repositories, 38 Follower und je 8 Sterne für Agentic-AI-Handbuch und OpenCodeBuch](assets/github-zahlen.svg)](https://github.com/MaikHo)
+
+*Stand: 5. Dezember 2026. Nur öffentliche Daten.* [Aktuelle Aktivität auf GitHub ansehen](https://github.com/MaikHo?tab=overview)

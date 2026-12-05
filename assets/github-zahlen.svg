@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="424" height="132" viewBox="0 0 424 132" role="img" aria-labelledby="titel detail">
+  <title id="titel">Öffentliche GitHub-Zahlen für MaikHo</title>
+  <desc id="detail">171 öffentliche Repositories, 38 Follower, je 8 Sterne für das Agentic-AI-Handbuch und das OpenCodeBuch. Stand 5. Dezember 2026.</desc>
+  <rect x=".5" y=".5" width="423" height="131" rx="12" fill="#171526" stroke="#887dc2"/>
+  <path d="M212 14v104M14 66h396" stroke="#4b426a" stroke-width="1"/>
+  <g font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <g fill="#e1d6ff" font-size="23" font-weight="700">
+      <text x="19" y="34">171</text><text x="231" y="34">38</text>
+      <text x="19" y="99">8</text><text x="231" y="99">8</text>
+    </g>
+    <g fill="#f3efff" font-size="12">
+      <text x="19" y="52">öffentliche Repositories</text><text x="231" y="52">Follower</text>
+      <text x="19" y="117">Sterne · Agentic-AI-Handbuch</text><text x="231" y="117">Sterne · OpenCodeBuch</text>
+    </g>
+  </g>
+</svg>
