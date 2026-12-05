@@ -37,8 +37,8 @@ Wenn du etwas nachbaust und es bei dir anders läuft, schreib gern ein Issue im 
 
 [Den C#-Versuch mit ML.NET nachbauen](https://github.com/MaikHo/AI-KnowledgeBase/blob/main/wissen/dotnet/mlnet-klassifikation.md#ausgeführtes-labor)
 
-## GitHub in Zahlen
+## Maiks Werkbank
 
-[![Öffentliche GitHub-Zahlen: 171 Repositories, 38 Follower und je 8 Sterne für Agentic-AI-Handbuch und OpenCodeBuch](assets/github-zahlen.svg)](https://github.com/MaikHo)
+[![Werkbank: öffentliche GitHub-Aktivität der letzten 30 Tage und Sterne der drei Hauptprojekte](assets/github-zahlen.svg)](https://github.com/MaikHo?tab=overview)
 
-*Stand: 5. Dezember 2026. Nur öffentliche Daten.* [Aktuelle Aktivität auf GitHub ansehen](https://github.com/MaikHo?tab=overview)
+Die Karte wird einmal täglich aktualisiert. Der Abrufstand steht im Bild. [Aktuelle Aktivität auf GitHub ansehen](https://github.com/MaikHo?tab=overview)
