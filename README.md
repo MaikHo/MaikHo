@@ -22,6 +22,10 @@ Hier sammle ich technische Notizen und Versuche mit Quellen, Ergebnissen und Gre
 **[OpenCodeBuch](https://github.com/MaikHo/OpenCodeBuch)** · **Zum Ausprobieren**  
 Buch auf Deutsch und Englisch samt Workflow-Template für lokale und Cloud-Modelle. Die Grundidee: Die KI nimmt mir Arbeit ab, aber ich entscheide, was umgesetzt und geprüft wird. Eine neue Sitzung soll aus den Projektdateien weiterarbeiten können, nicht aus meinem alten Chat.
 
+**[Maiks B-Studio](https://github.com/MaikHo/MaiksB-Studio)** · **Im Aufbau**
+
+Lokale Wissenswerkbank mit C#/.NET und Avalonia. Markdown-Quellen bleiben lokal; die erste Ausbaustufe konzentriert sich auf getrennte Workspaces und Offline-Suche.
+
 ## Zwei kleinere Beispiele
 
 - **[AgentPlayground](https://github.com/MaikHo/AgentPlayground):** Ein lokaler .NET-Spielplatz für das Microsoft Agent Framework. Hier lassen sich Tool Calling, Freigaben und RAG mit einem lokalen Modell ausprobieren.
@@ -39,6 +43,6 @@ Wenn du etwas nachbaust und es bei dir anders läuft, schreib gern ein Issue im 
 
 ## Maiks Werkbank
 
-[![Werkbank: öffentliche GitHub-Aktivität der letzten 30 Tage und Sterne der drei Hauptprojekte](assets/github-zahlen.svg)](https://github.com/MaikHo?tab=overview)
+[![Werkbank: öffentliche GitHub-Aktivität der letzten 30 Tage und Sterne ausgewählter Projekte](assets/github-zahlen.svg)](https://github.com/MaikHo?tab=overview)
 
-Die Karte wird einmal täglich aktualisiert. Der Abrufstand steht im Bild. [Aktuelle Aktivität auf GitHub ansehen](https://github.com/MaikHo?tab=overview)
+Die Karte wird täglich über GitHub Actions aktualisiert. Der Abrufstand steht im Bild. [Aktuelle Aktivität auf GitHub ansehen](https://github.com/MaikHo?tab=overview)

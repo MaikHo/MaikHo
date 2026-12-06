@@ -7,8 +7,15 @@ on:
       - 'scripts/werkbank.py'
       - 'scripts/test_werkbank.py'
       - 'assets/github-zahlen.svg'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/werkbank.yml'
+      - 'scripts/werkbank.py'
+      - 'scripts/test_werkbank.py'
   schedule:
     - cron: '17 6 * * *'
+    - cron: '43 7 * * *' # Ersatztermin; aktuelle Karten werden übersprungen.
   workflow_dispatch:
 
 permissions:
@@ -30,7 +37,7 @@ jobs:
 
   aktualisieren:
     needs: pruefen
-    if: github.repository == 'MaikHo/MaikHo' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.repository == 'MaikHo/MaikHo' && github.ref == 'refs/heads/main' && contains(fromJSON('["schedule","workflow_dispatch","push"]'), github.event_name)
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     permissions:
@@ -40,8 +47,16 @@ jobs:
         with:
           persist-credentials: false
       - name: Öffentliche Zahlen abrufen und Karte erzeugen
-        run: python3 scripts/werkbank.py --ausgabe "$RUNNER_TEMP/werkbank.svg"
+        env:
+          AUSLOESER: ${{ github.event_name }}
+        run: |
+          optionen=()
+          if [[ "$AUSLOESER" == "schedule" ]]; then optionen+=(--nur-wenn-veraltet); fi
+          python3 scripts/werkbank.py --ausgabe "$RUNNER_TEMP/werkbank.svg" "${optionen[@]}"
       - name: Nur die fertige Karte auf main aktualisieren
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/werkbank.py --ausgabe "$RUNNER_TEMP/werkbank.svg" --publizieren
+        run: |
+          if [[ -f "$RUNNER_TEMP/werkbank.svg" ]]; then
+            python3 scripts/werkbank.py --ausgabe "$RUNNER_TEMP/werkbank.svg" --publizieren
+          fi

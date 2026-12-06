@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from xml.etree import ElementTree
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 API = "https://api.github.com"
@@ -18,6 +19,7 @@ PROJEKTE = (
     ("Agentic-AI-Handbuch", "Agentic-AI-Engineering-Technisches-Handbuch"),
     ("AI-KnowledgeBase", "AI-KnowledgeBase"),
     ("OpenCodeBuch", "OpenCodeBuch"),
+    ("Maiks B-Studio", "MaiksB-Studio"),
 )
 BALKEN = (
     ("Push-Ereignisse", "PushEvent"),
@@ -110,7 +112,7 @@ def svg(daten, jetzt):
     stand = jetzt.strftime("%d.%m.%Y")
     hinweis = "GitHub Public Events · max. 300 · Push-Ereignisse sind keine Commits" if begrenzt else (
         "GitHub Public Events · Balken sind eine Auswahl · Pushes sind keine Commits")
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="560" height="280" viewBox="0 0 560 280" role="img" aria-labelledby="titel beschreibung">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="560" height="280" viewBox="0 0 560 280" role="img" aria-labelledby="titel beschreibung" data-stand-utc="{jetzt.date().isoformat()}">
 <title id="titel">Maiks Werkbank</title>
 <desc id="beschreibung">{anzahl} sichtbare öffentliche Ereignisse in 30 Tagen. Stand {stand}.</desc>
 <style>text{{font-family:DejaVu Sans,sans-serif}}.headline{{font-size:23px;font-weight:700;fill:#f4eeff}} .sub{{font-size:12px;fill:#cbc0e6}} .section{{font-size:11px;font-weight:700;fill:#cdb6ff;letter-spacing:1px}} .label{{font-size:12px;fill:#f3eefb}} .number{{font-size:13px;font-weight:700;fill:#e2d3ff}}</style>
@@ -121,7 +123,7 @@ def svg(daten, jetzt):
 <text x="476" y="37" text-anchor="middle" class="section">LETZTE 30 TAGE</text>
 <path d="M25 67h510 M290 77v143 M25 228h510" stroke="#4b426a"/>
 <text x="25" y="84" class="section">AKTIVITÄT · {anzahl} EREIGNISSE</text>
-<text x="312" y="84" class="section">STERNE · DREI PROJEKTE</text>
+<text x="312" y="84" class="section">STERNE · {len(PROJEKTE)} PROJEKTE</text>
 {''.join(links)}
 {''.join(rechts)}
 <text x="25" y="251" class="label">{repos} öffentliche Repos</text>
@@ -134,7 +136,7 @@ def svg(daten, jetzt):
 
 def publizieren(inhalt, abrufen=github, env=os.environ):
     if (env.get("GITHUB_REPOSITORY") != REPO or env.get("GITHUB_REF") != "refs/heads/main"
-            or env.get("GITHUB_EVENT_NAME") not in {"schedule", "workflow_dispatch"}):
+            or env.get("GITHUB_EVENT_NAME") not in {"schedule", "workflow_dispatch", "push"}):
         raise ValueError("Nur im Profil-Repository auf main und nicht aus einem Pull Request veröffentlichen.")
     token = env["GH_TOKEN"]
     if not token:
@@ -154,15 +156,30 @@ def publizieren(inhalt, abrufen=github, env=os.environ):
     return "Werkbank-Karte aktualisiert."
 
 
+def ist_aktuell(pfad, jetzt):
+    """Prüft den UTC-Abrufstand im bereits publizierten Bild."""
+    try:
+        wurzel = ElementTree.parse(pfad).getroot()
+    except (FileNotFoundError, ElementTree.ParseError):
+        return False
+    return (wurzel.tag == "{http://www.w3.org/2000/svg}svg"
+            and wurzel.get("data-stand-utc") == jetzt.date().isoformat())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ausgabe", type=Path, default=Path(ZIEL))
     parser.add_argument("--publizieren", action="store_true", help="Vorher erzeugte Karte im Workflow schreiben.")
+    parser.add_argument("--nur-wenn-veraltet", action="store_true",
+                        help="Beim Zeitplan eine bereits aktuelle Karte nicht erneut erzeugen.")
     args = parser.parse_args()
     if args.publizieren:
         print(publizieren(args.ausgabe.read_bytes()))
         return
     jetzt = datetime.now(timezone.utc)
+    if args.nur_wenn_veraltet and ist_aktuell(Path(ZIEL), jetzt):
+        print("Werkbank-Karte hat bereits den heutigen UTC-Abrufstand.")
+        return
     inhalt = svg(sammeln(github, jetzt), jetzt)
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=args.ausgabe.parent,
                                      delete=False) as tmp:
