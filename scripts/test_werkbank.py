@@ -1,5 +1,7 @@
 import base64
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from xml.etree import ElementTree
 
@@ -58,6 +60,25 @@ class Werkbank(unittest.TestCase):
             with self.assertRaises(ValueError):
                 w.publizieren(b"neu", lambda *a, **k: self.fail("Kein API-Aufruf erlaubt"), env)
 
+    def test_zeitplan_erkennt_aktuellen_utc_stand(self):
+        grafik = w.svg(w.sammeln(fixture([[]]), JETZT), JETZT)
+        with TemporaryDirectory() as tmp:
+            pfad = Path(tmp) / "karte.svg"
+            self.assertFalse(w.ist_aktuell(pfad, JETZT))
+            pfad.write_text(grafik, encoding="utf-8")
+            self.assertTrue(w.ist_aktuell(pfad, JETZT))
+            self.assertFalse(w.ist_aktuell(pfad, JETZT + timedelta(days=1)))
+            pfad.write_text("unvollständig", encoding="utf-8")
+            self.assertFalse(w.ist_aktuell(pfad, JETZT))
+
+    def test_vier_kuratierte_projekte_einschliesslich_b_studio(self):
+        daten = w.sammeln(fixture([[]]), JETZT)
+        self.assertIn("Maiks B-Studio", daten[3])
+        grafik = w.svg(daten, JETZT)
+        self.assertIn("STERNE · 4 PROJEKTE", grafik)
+        self.assertIn("Maiks B-Studio", grafik)
+        ElementTree.fromstring(grafik)
+
     def test_aktualisierung_nur_der_karte_mit_datei_sha(self):
         calls = []
 
@@ -68,7 +89,7 @@ class Werkbank(unittest.TestCase):
 
         self.assertEqual(w.publizieren(b"alt", abrufen, ENV), "Karte unverändert.")
         self.assertEqual(len(calls), 1)
-        w.publizieren(b"neu", abrufen, ENV)
+        w.publizieren(b"neu", abrufen, {**ENV, "GITHUB_EVENT_NAME": "push"})
         path, token, aenderung = calls[-1]
         self.assertEqual(path, f"/repos/{w.REPO}/contents/{w.ZIEL}")
         self.assertEqual(aenderung["branch"], "main")
