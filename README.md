@@ -37,7 +37,7 @@ Wenn du etwas nachbaust und es bei dir anders läuft, schreib gern ein Issue im 
 
 ## Von der Werkbank
 
-**81,8 % Accuracy. Trotzdem alle 73 Störfälle übersehen.** So schneidet die Baseline ab, die nie warnt. Das war ein Versuch mit synthetischen Testjobs. Für mich ist die bessere Frage: Wie viele Fälle finde ich wirklich, und wie viele Fehlalarme kostet mich das?
+**81,8 % der Fälle richtig eingeordnet und trotzdem alle 73 Störfälle übersehen.** So schneidet die Baseline ab, die nie warnt. Das war ein Versuch mit synthetischen Testjobs. Für mich ist die bessere Frage: Wie viele Störfälle finde ich wirklich, und wie viele Fehlalarme kostet mich das?
 
 [Den C#-Versuch mit ML.NET nachbauen](https://github.com/MaikHo/AI-KnowledgeBase/blob/main/wissen/dotnet/mlnet-klassifikation.md#ausgeführtes-labor)
 
