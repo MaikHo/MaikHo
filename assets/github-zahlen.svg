@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="560" height="280" viewBox="0 0 560 280" role="img" aria-labelledby="titel beschreibung" data-stand-utc="2026-12-09">
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="280" viewBox="0 0 560 280" role="img" aria-labelledby="titel beschreibung" data-stand-utc="2026-12-10">
 <title id="titel">Maiks Werkbank</title>
-<desc id="beschreibung">300 sichtbare öffentliche Ereignisse in 30 Tagen. Stand 09.12.2026.</desc>
+<desc id="beschreibung">300 sichtbare öffentliche Ereignisse in 30 Tagen. Stand 10.12.2026.</desc>
 <style>text{font-family:DejaVu Sans,sans-serif}.headline{font-size:23px;font-weight:700;fill:#f4eeff} .sub{font-size:12px;fill:#cbc0e6} .section{font-size:11px;font-weight:700;fill:#cdb6ff;letter-spacing:1px} .label{font-size:12px;fill:#f3eefb} .number{font-size:13px;font-weight:700;fill:#e2d3ff}</style>
 <rect x=".5" y=".5" width="559" height="279" rx="15" fill="#171526" stroke="#887dc2"/>
 <text x="25" y="34" class="headline">Maiks Werkbank</text>
@@ -10,10 +10,10 @@
 <path d="M25 67h510 M290 77v143 M25 228h510" stroke="#4b426a"/>
 <text x="25" y="84" class="section">AKTIVITÄT · 300 EREIGNISSE</text>
 <text x="312" y="84" class="section">STERNE · 4 PROJEKTE</text>
-<text x="25" y="104" class="label">Push-Ereignisse</text><text x="267" y="104" text-anchor="end" class="number">82</text><rect x="25" y="111" width="242" height="3" rx="1.5" fill="#332b49"/><rect x="25" y="111" width="165.4" height="3" rx="1.5" fill="#aa8af4"/><text x="25" y="135" class="label">Issue-Kommentare</text><text x="267" y="135" text-anchor="end" class="number">120</text><rect x="25" y="142" width="242" height="3" rx="1.5" fill="#332b49"/><rect x="25" y="142" width="242.0" height="3" rx="1.5" fill="#aa8af4"/><text x="25" y="166" class="label">Issue-Ereignisse</text><text x="267" y="166" text-anchor="end" class="number">42</text><rect x="25" y="173" width="242" height="3" rx="1.5" fill="#332b49"/><rect x="25" y="173" width="84.7" height="3" rx="1.5" fill="#aa8af4"/><text x="25" y="197" class="label">Pull-Request-Ereignisse</text><text x="267" y="197" text-anchor="end" class="number">39</text><rect x="25" y="204" width="242" height="3" rx="1.5" fill="#332b49"/><rect x="25" y="204" width="78.7" height="3" rx="1.5" fill="#aa8af4"/>
+<text x="25" y="104" class="label">Push-Ereignisse</text><text x="267" y="104" text-anchor="end" class="number">58</text><rect x="25" y="111" width="242" height="3" rx="1.5" fill="#332b49"/><rect x="25" y="111" width="123.1" height="3" rx="1.5" fill="#aa8af4"/><text x="25" y="135" class="label">Issue-Kommentare</text><text x="267" y="135" text-anchor="end" class="number">100</text><rect x="25" y="142" width="242" height="3" rx="1.5" fill="#332b49"/><rect x="25" y="142" width="212.3" height="3" rx="1.5" fill="#aa8af4"/><text x="25" y="166" class="label">Issue-Ereignisse</text><text x="267" y="166" text-anchor="end" class="number">114</text><rect x="25" y="173" width="242" height="3" rx="1.5" fill="#332b49"/><rect x="25" y="173" width="242.0" height="3" rx="1.5" fill="#aa8af4"/><text x="25" y="197" class="label">Pull-Request-Ereignisse</text><text x="267" y="197" text-anchor="end" class="number">19</text><rect x="25" y="204" width="242" height="3" rx="1.5" fill="#332b49"/><rect x="25" y="204" width="40.3" height="3" rx="1.5" fill="#aa8af4"/>
 <text x="312" y="108" class="label">Agentic-AI-Handbuch</text><text x="535" y="108" class="number" text-anchor="end">★ 10</text><text x="312" y="140" class="label">AI-KnowledgeBase</text><text x="535" y="140" class="number" text-anchor="end">★ 0</text><text x="312" y="172" class="label">OpenCodeBuch</text><text x="535" y="172" class="number" text-anchor="end">★ 8</text><text x="312" y="204" class="label">Maiks B-Studio</text><text x="535" y="204" class="number" text-anchor="end">★ 0</text>
 <text x="25" y="251" class="label">173 öffentliche Repos</text>
 <text x="226" y="251" class="label">39 Follower</text>
-<text x="535" y="251" text-anchor="end" class="sub">Abruf: 09.12.2026</text>
+<text x="535" y="251" text-anchor="end" class="sub">Abruf: 10.12.2026</text>
 <text x="25" y="269" class="sub">GitHub Public Events · max. 300 · Push-Ereignisse sind keine Commits</text>
 </svg>
