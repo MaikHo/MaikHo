@@ -37,19 +37,23 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s scripts -p 'test_werkbank.py' -v
 
-  aktualisieren:
+  erzeugen:
     needs: pruefen
     if: github.repository == 'MaikHo/MaikHo' && github.ref == 'refs/heads/main' && contains(fromJSON('["schedule","workflow_dispatch","push"]'), github.event_name)
     runs-on: ubuntu-24.04
     timeout-minutes: 6
+    outputs:
+      karte: ${{ steps.kandidat.outputs.karte }}
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - name: Öffentliche Zahlen abrufen und Karte erzeugen
+      - name: Öffentliche Zahlen mit lesendem Token abrufen und Karte erzeugen
+        id: kandidat
         env:
+          WERKBANK_LESEN_TOKEN: ${{ github.token }}
           AUSLOESER: ${{ github.event_name }}
           ZEITFENSTER: ${{ github.event.schedule }}
         run: |
@@ -57,10 +61,25 @@ jobs:
           optionen=()
           if [[ "$AUSLOESER" == "schedule" ]]; then optionen+=(--nur-wenn-veraltet); fi
           python3 scripts/werkbank.py --ausgabe "$RUNNER_TEMP/werkbank.svg" "${optionen[@]}"
-      - name: Nur die fertige Karte auf main aktualisieren
+          if [[ -f "$RUNNER_TEMP/werkbank.svg" ]]; then
+            printf 'karte=%s\n' "$(base64 -w0 -- "$RUNNER_TEMP/werkbank.svg")" >> "$GITHUB_OUTPUT"
+          fi
+
+  aktualisieren:
+    needs: erzeugen
+    if: needs.erzeugen.outputs.karte != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Nur die validierte Karte auf main aktualisieren
         env:
+          KARTE: ${{ needs.erzeugen.outputs.karte }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ -f "$RUNNER_TEMP/werkbank.svg" ]]; then
-            python3 scripts/werkbank.py --ausgabe "$RUNNER_TEMP/werkbank.svg" --publizieren
-          fi
+          printf '%s' "$KARTE" | base64 --decode > "$RUNNER_TEMP/werkbank.svg"
+          python3 scripts/werkbank.py --ausgabe "$RUNNER_TEMP/werkbank.svg" --publizieren
