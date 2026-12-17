@@ -1,7 +1,10 @@
 import base64
+import io
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError, URLError
+from zoneinfo import ZoneInfo
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from tempfile import TemporaryDirectory
 import unittest
 from xml.etree import ElementTree
 
@@ -62,14 +65,15 @@ class Werkbank(unittest.TestCase):
 
     def test_zeitplan_erkennt_aktuellen_utc_stand(self):
         grafik = w.svg(w.sammeln(fixture([[]]), JETZT), JETZT)
-        with TemporaryDirectory() as tmp:
-            pfad = Path(tmp) / "karte.svg"
-            self.assertFalse(w.ist_aktuell(pfad, JETZT))
-            pfad.write_text(grafik, encoding="utf-8")
-            self.assertTrue(w.ist_aktuell(pfad, JETZT))
-            self.assertFalse(w.ist_aktuell(pfad, JETZT + timedelta(days=1)))
-            pfad.write_text("unvollständig", encoding="utf-8")
-            self.assertFalse(w.ist_aktuell(pfad, JETZT))
+        pfad = Mock(spec=Path)
+        pfad.read_bytes.side_effect = FileNotFoundError
+        self.assertFalse(w.ist_aktuell(pfad, JETZT))
+        pfad.read_bytes.side_effect = None
+        pfad.read_bytes.return_value = grafik.encode()
+        self.assertTrue(w.ist_aktuell(pfad, JETZT))
+        self.assertFalse(w.ist_aktuell(pfad, JETZT + timedelta(days=1)))
+        pfad.read_bytes.return_value = "unvollständig".encode()
+        self.assertFalse(w.ist_aktuell(pfad, JETZT))
 
     def test_vier_kuratierte_projekte_einschliesslich_b_studio(self):
         daten = w.sammeln(fixture([[]]), JETZT)
@@ -80,23 +84,79 @@ class Werkbank(unittest.TestCase):
         ElementTree.fromstring(grafik)
 
     def test_aktualisierung_nur_der_karte_mit_datei_sha(self):
+        alt = w.svg(w.sammeln(fixture([[]]), JETZT), JETZT).encode()
+        neu = w.svg(w.sammeln(fixture([[event(1)]]), JETZT), JETZT).encode()
         calls = []
 
         def abrufen(path, token=None, aenderung=None):
             calls.append((path, token, aenderung))
             return {"path": w.ZIEL, "encoding": "base64", "type": "file",
-                    "content": base64.b64encode(b"alt").decode(), "sha": "alte-datei"}
+                    "content": base64.b64encode(alt).decode(), "sha": "alte-datei"}
 
-        self.assertEqual(w.publizieren(b"alt", abrufen, ENV), "Karte unverändert.")
+        self.assertEqual(w.publizieren(alt, abrufen, ENV), "Karte unverändert.")
         self.assertEqual(len(calls), 1)
-        w.publizieren(b"neu", abrufen, {**ENV, "GITHUB_EVENT_NAME": "push"})
+        w.publizieren(neu, abrufen, {**ENV, "GITHUB_EVENT_NAME": "push"})
         path, token, aenderung = calls[-1]
         self.assertEqual(path, f"/repos/{w.REPO}/contents/{w.ZIEL}")
         self.assertEqual(aenderung["branch"], "main")
         self.assertEqual(aenderung["sha"], "alte-datei")
-        self.assertEqual(base64.b64decode(aenderung["content"]), b"neu")
+        self.assertEqual(base64.b64decode(aenderung["content"]), neu)
         self.assertEqual(token, "synthetisch")
 
+
+
+    def test_schedule_doppelstart_gewinnt_keine_zweite_publikation(self):
+        alt = w.svg(w.sammeln(fixture([[]]), JETZT), JETZT).encode()
+        kandidat = w.svg(w.sammeln(fixture([[event(1)]]), JETZT), JETZT).encode()
+        def abrufen(path, token=None, aenderung=None):
+            self.assertIsNone(aenderung)
+            return {"path": w.ZIEL, "encoding": "base64", "type": "file",
+                    "content": base64.b64encode(alt).decode(), "sha": "remote"}
+        self.assertIn("bereits", w.publizieren(kandidat, abrufen, ENV))
+        self.assertIn("bereits", w.publizieren(
+            w.svg(w.sammeln(fixture([[]]), JETZT), JETZT - timedelta(days=1)).encode(),
+            abrufen, {**ENV, "GITHUB_EVENT_NAME": "workflow_dispatch"}))
+
+    def test_ungueltige_svg_stoppt_vor_zugriff(self):
+        grafik = w.svg(w.sammeln(fixture([[]]), JETZT), JETZT)
+        for inhalt in (b"<svg/>", grafik.replace("</svg>", "<script /></svg>").encode(),
+                       grafik.replace('class="label"', 'onclick="aktiv()"', 1).encode(),
+                       b'<!DOCTYPE svg>' + grafik.encode()):
+            with self.assertRaises((ValueError, ElementTree.ParseError)):
+                w.publizieren(inhalt, lambda *a, **k: self.fail("Kein API-Aufruf erlaubt"), ENV)
+
+    def test_get_retry_nur_bei_voruebergehendem_fehler(self):
+        antwort = io.BytesIO(b'{"ok": true}')
+        with patch.object(w, "build_opener") as factory:
+            opener = factory.return_value
+            opener.open.side_effect = [URLError("synthetisch"), HTTPError("", 503, "", {}, None), antwort]
+            pausen = []
+            self.assertEqual(w.github("/beispiel", warten=pausen.append), {"ok": True})
+            self.assertEqual(pausen, [2, 5])
+            self.assertEqual(opener.open.call_count, 3)
+
+    def test_rate_limit_respektiert_reset_und_warteobergrenze(self):
+        limit = HTTPError("", 403, "rate limit exceeded",
+                          {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "103"}, None)
+        self.assertEqual(w.wartezeit(limit, 2, lambda: 100), 4)
+        self.assertIsNone(w.wartezeit(limit, 2, lambda: 80))
+        self.assertIsNone(w.wartezeit(HTTPError("", 403, "Forbidden", {}, None), 2, lambda: 0))
+        self.assertEqual(w.wartezeit(HTTPError("", 429, "", {"Retry-After": "9"}, None), 2, lambda: 0), 9)
+
+    def test_schreibfehler_wird_nicht_wiederholt(self):
+        with patch.object(w, "build_opener") as factory:
+            factory.return_value.open.side_effect = URLError("synthetisch")
+            with self.assertRaises(URLError):
+                w.github("/beispiel", token="synthetisch", aenderung={},
+                         warten=lambda _: self.fail("Kein PUT-Retry erlaubt"))
+            self.assertEqual(factory.return_value.open.call_count, 1)
+
+    def test_berlin_zeitplan_bleibt_auch_an_den_zeitwechseln_im_utc_tag(self):
+        zone = ZoneInfo("Europe/Berlin")
+        for (monat, tag), stunde in (((3, 29), 1), ((10, 25), 2), ((12, 17), 2)):
+            lokal = datetime(2026, monat, tag, 3, 7, tzinfo=zone)
+            utc = lokal.astimezone(timezone.utc)
+            self.assertEqual((utc.date(), utc.hour, utc.minute), (lokal.date(), stunde, 7))
 
 if __name__ == "__main__":
     unittest.main()
