@@ -1,5 +1,6 @@
 import base64
 import io
+import sys
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError, URLError
 from zoneinfo import ZoneInfo
@@ -144,7 +145,8 @@ class Werkbank(unittest.TestCase):
         self.assertEqual(w.wartezeit(HTTPError("", 429, "", {"Retry-After": "9"}, None), 2, lambda: 0), 9)
 
     def test_generator_verwendet_nur_zugewiesenes_lesetoken(self):
-        with patch.dict(w.os.environ, {"WERKBANK_LESEN_TOKEN": "nur-lesen", "GH_TOKEN": "nur-schreiben"}):
+        with (patch.object(sys, "argv", ["werkbank.py"]),
+              patch.dict(w.os.environ, {"WERKBANK_LESEN_TOKEN": "nur-lesen", "GH_TOKEN": "nur-schreiben"})):
             with patch.object(w, "github") as fake, patch.object(w, "sammeln") as sammeln:
                 sammeln.side_effect = lambda abrufen, _: abrufen(f"/users/{w.LOGIN}")
                 with patch.object(w, "svg", side_effect=ValueError("Stopp vor lokaler Ausgabe")):
