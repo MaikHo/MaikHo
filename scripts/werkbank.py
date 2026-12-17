@@ -2,19 +2,22 @@
 import argparse
 import base64
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from html import escape
 import json
 import os
 from pathlib import Path
 import tempfile
+import time
 from xml.etree import ElementTree
+from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 API = "https://api.github.com"
 LOGIN = "MaikHo"
 REPO = "MaikHo/MaikHo"
 ZIEL = "assets/github-zahlen.svg"
+MAX_WARTESEKUNDEN = 12
 PROJEKTE = (
     ("Agentic-AI-Handbuch", "Agentic-AI-Engineering-Technisches-Handbuch"),
     ("AI-KnowledgeBase", "AI-KnowledgeBase"),
@@ -34,7 +37,34 @@ class KeineUmleitung(HTTPRedirectHandler):
         return None
 
 
-def github(path, token=None, aenderung=None):
+def wartezeit(fehler, pause, uhr):
+    try:
+        retry_after = int(fehler.headers.get("Retry-After", ""))
+    except ValueError:
+        retry_after = None
+    if fehler.code in {403, 429}:
+        limit = (fehler.code == 429 or retry_after is not None or
+                 fehler.headers.get("X-RateLimit-Remaining") == "0" or
+                 "rate limit" in str(fehler.reason).lower())
+        if not limit:
+            return None
+        if retry_after is None and fehler.headers.get("X-RateLimit-Remaining") == "0":
+            try:
+                retry_after = int(fehler.headers["X-RateLimit-Reset"]) - int(uhr()) + 1
+            except (TypeError, ValueError):
+                return None
+        # Ohne konkreten kleinen Wartewert dem späteren GitHub-Ersatztermin überlassen.
+        if retry_after is None or retry_after > MAX_WARTESEKUNDEN:
+            return None
+        return max(1, retry_after)
+    if fehler.code not in {408, 500, 502, 503, 504}:
+        return None
+    if retry_after is not None and retry_after > MAX_WARTESEKUNDEN:
+        return None
+    return max(1, retry_after) if retry_after is not None else pause
+
+
+def github(path, token=None, aenderung=None, *, warten=time.sleep, uhr=time.time):
     header = {"Accept": "application/vnd.github+json",
               "User-Agent": "MaikHo-Profil-Werkbank"}
     if token:
@@ -44,10 +74,27 @@ def github(path, token=None, aenderung=None):
         header["Content-Type"] = "application/json"
         data = json.dumps(aenderung).encode()
     opener = build_opener(KeineUmleitung()) if token else build_opener()
-    with opener.open(Request(API + path, data=data, headers=header,
-                             method="PUT" if data is not None else "GET"), timeout=15) as result:
-        return json.load(result)
-
+    request = Request(API + path, data=data, headers=header,
+                      method="PUT" if data is not None else "GET")
+    # Nur GET wiederholen. Nach einem unklaren PUT-Ausgang entscheidet ein neuer Lauf
+    # anhand der tatsächlich gespeicherten Karte; kein blindes Wiederholen des Schreibens.
+    for versuch, pause in enumerate((2, 5, None), 1):
+        try:
+            with opener.open(request, timeout=8) as result:
+                return json.load(result)
+        except HTTPError as fehler:
+            if data is not None or pause is None:
+                raise
+            delay = wartezeit(fehler, pause, uhr)
+            if delay is None:
+                raise
+            print(f"GitHub GET: HTTP {fehler.code}, Versuch {versuch}; erneut in {delay}s.", flush=True)
+        except (URLError, TimeoutError):
+            if data is not None or pause is None:
+                raise
+            delay = pause
+            print(f"GitHub GET: Transportfehler, Versuch {versuch}; erneut in {delay}s.", flush=True)
+        warten(delay)
 
 def zahl(obj, name):
     wert = obj[name]
@@ -134,10 +181,36 @@ def svg(daten, jetzt):
 '''
 
 
+def pruefe_svg(inhalt):
+    """Prüft die auf die Werkbank beschränkte SVG und liefert den UTC-Stand."""
+    if len(inhalt) > 24_000 or b"<!DOCTYPE" in inhalt.upper() or b"<!ENTITY" in inhalt.upper():
+        raise ValueError("Unzulässige Werkbank-SVG.")
+    wurzel = ElementTree.fromstring(inhalt)
+    ns = "{http://www.w3.org/2000/svg}"
+    if (wurzel.tag != ns + "svg" or wurzel.get("viewBox") != "0 0 560 280"
+            or wurzel.get("role") != "img" or wurzel.get("aria-labelledby") != "titel beschreibung"
+            or wurzel.findtext(ns + "title") != "Maiks Werkbank"
+            or not wurzel.findtext(ns + "desc")):
+        raise ValueError("Ungültige Werkbank-SVG.")
+    erlaubt = {"svg", "title", "desc", "style", "text", "rect", "path"}
+    for element in wurzel.iter():
+        if element.tag not in {ns + name for name in erlaubt}:
+            raise ValueError("Unerwartetes SVG-Element.")
+        if any(":" in name or "{" in name or name.lower().startswith("on")
+               or name.lower() in {"href", "style", "src"} or "url(" in wert.lower()
+               for name, wert in element.attrib.items()):
+            raise ValueError("Unzulässiges SVG-Attribut.")
+        if element.tag == ns + "style" and any(marker in (element.text or "").lower()
+                for marker in ("url", "@", "\\")):
+            raise ValueError("Unzulässiger SVG-Style.")
+    return date.fromisoformat(wurzel.attrib["data-stand-utc"])
+
+
 def publizieren(inhalt, abrufen=github, env=os.environ):
     if (env.get("GITHUB_REPOSITORY") != REPO or env.get("GITHUB_REF") != "refs/heads/main"
             or env.get("GITHUB_EVENT_NAME") not in {"schedule", "workflow_dispatch", "push"}):
         raise ValueError("Nur im Profil-Repository auf main und nicht aus einem Pull Request veröffentlichen.")
+    stand = pruefe_svg(inhalt)
     token = env["GH_TOKEN"]
     if not token:
         raise ValueError("GitHub-Workflow-Token fehlt.")
@@ -145,8 +218,16 @@ def publizieren(inhalt, abrufen=github, env=os.environ):
     vorher = abrufen(path + "?ref=main", token=token)
     if vorher["path"] != ZIEL or vorher["encoding"] != "base64" or vorher["type"] != "file":
         raise ValueError("Unerwartetes Ziel für die Statistik-Karte.")
-    if base64.b64decode(vorher["content"]) == inhalt:
+    alt = base64.b64decode(vorher["content"])
+    if alt == inhalt:
         return "Karte unverändert."
+    try:
+        alter_stand = pruefe_svg(alt)
+    except (ValueError, KeyError, ElementTree.ParseError):
+        alter_stand = None
+    if alter_stand is not None and (alter_stand > stand or
+            (alter_stand == stand and env["GITHUB_EVENT_NAME"] == "schedule")):
+        return "Karte ist auf main bereits mindestens so aktuell."
     abrufen(path, token=token, aenderung={
         "message": "chore: öffentliche Werkbank-Statistik aktualisieren",
         "branch": "main",
@@ -157,14 +238,11 @@ def publizieren(inhalt, abrufen=github, env=os.environ):
 
 
 def ist_aktuell(pfad, jetzt):
-    """Prüft den UTC-Abrufstand im bereits publizierten Bild."""
+    """Nur eine gültige Karte mit heutigem UTC-Stand überspringen."""
     try:
-        wurzel = ElementTree.parse(pfad).getroot()
-    except (FileNotFoundError, ElementTree.ParseError):
+        return pruefe_svg(pfad.read_bytes()) >= jetzt.date()
+    except (FileNotFoundError, ValueError, KeyError, ElementTree.ParseError):
         return False
-    return (wurzel.tag == "{http://www.w3.org/2000/svg}svg"
-            and wurzel.get("data-stand-utc") == jetzt.date().isoformat())
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -181,6 +259,8 @@ def main():
         print("Werkbank-Karte hat bereits den heutigen UTC-Abrufstand.")
         return
     inhalt = svg(sammeln(github, jetzt), jetzt)
+    pruefe_svg(inhalt.encode("utf-8"))
+    print(f"Öffentliche GitHub-Daten vollständig gelesen; SVG für {jetzt.date().isoformat()} validiert.")
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=args.ausgabe.parent,
                                      delete=False) as tmp:
         tmp.write(inhalt)
