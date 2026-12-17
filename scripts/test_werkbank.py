@@ -143,6 +143,15 @@ class Werkbank(unittest.TestCase):
         self.assertIsNone(w.wartezeit(HTTPError("", 403, "Forbidden", {}, None), 2, lambda: 0))
         self.assertEqual(w.wartezeit(HTTPError("", 429, "", {"Retry-After": "9"}, None), 2, lambda: 0), 9)
 
+    def test_generator_verwendet_nur_zugewiesenes_lesetoken(self):
+        with patch.dict(w.os.environ, {"WERKBANK_LESEN_TOKEN": "nur-lesen", "GH_TOKEN": "nur-schreiben"}):
+            with patch.object(w, "github") as fake, patch.object(w, "sammeln") as sammeln:
+                sammeln.side_effect = lambda abrufen, _: abrufen(f"/users/{w.LOGIN}")
+                with patch.object(w, "svg", side_effect=ValueError("Stopp vor lokaler Ausgabe")):
+                    with self.assertRaisesRegex(ValueError, "Stopp vor lokaler Ausgabe"):
+                        w.main()
+                fake.assert_called_once_with(f"/users/{w.LOGIN}", token="nur-lesen")
+
     def test_schreibfehler_wird_nicht_wiederholt(self):
         with patch.object(w, "build_opener") as factory:
             factory.return_value.open.side_effect = URLError("synthetisch")

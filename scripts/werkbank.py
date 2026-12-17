@@ -3,6 +3,7 @@ import argparse
 import base64
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 from html import escape
 import json
 import os
@@ -258,7 +259,9 @@ def main():
     if args.nur_wenn_veraltet and ist_aktuell(Path(ZIEL), jetzt):
         print("Werkbank-Karte hat bereits den heutigen UTC-Abrufstand.")
         return
-    inhalt = svg(sammeln(github, jetzt), jetzt)
+    # Der separate CI-Job verwendet ausschließlich sein lesendes Standardtoken.
+    abrufen = partial(github, token=os.environ.get("WERKBANK_LESEN_TOKEN"))
+    inhalt = svg(sammeln(abrufen, jetzt), jetzt)
     pruefe_svg(inhalt.encode("utf-8"))
     print(f"Öffentliche GitHub-Daten vollständig gelesen; SVG für {jetzt.date().isoformat()} validiert.")
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=args.ausgabe.parent,
